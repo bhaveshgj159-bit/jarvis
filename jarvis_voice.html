@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #001015 0%, #000000 70%);
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    position: relative;
+  }
+
+  /* subtle animated grid background for depth */
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 229, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridPulse 6s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.6; }
+  }
+
+  /* glowing ring behind text */
+  .ring {
+    position: absolute;
+    width: min(70vw, 500px);
+    height: min(70vw, 500px);
+    border: 1px solid rgba(0, 229, 255, 0.15);
+    border-radius: 50%;
+    animation: rotateRing 20s linear infinite, ringFade 3s ease-out forwards;
+  }
+
+  .ring::before {
+    content: '';
+    position: absolute;
+    inset: 20px;
+    border: 1px solid rgba(0, 229, 255, 0.08);
+    border-radius: 50%;
+  }
+
+  @keyframes rotateRing {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes ringFade {
+    from { opacity: 0; transform: scale(0.8) rotate(0deg); }
+    to { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+
+  .container {
+    position: relative;
+    text-align: center;
+    padding: 0 20px;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 8vw, 5rem);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: #eafcff;
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeIn 2.5s ease-out forwards;
+    text-shadow:
+      0 0 10px rgba(0, 229, 255, 0.8),
+      0 0 25px rgba(0, 229, 255, 0.6),
+      0 0 50px rgba(0, 229, 255, 0.4),
+      0 0 80px rgba(0, 229, 255, 0.2);
+  }
+
+  .subtitle {
+    margin-top: 16px;
+    font-size: clamp(0.8rem, 2.5vw, 1.1rem);
+    letter-spacing: 0.4em;
+    color: rgba(0, 229, 255, 0.6);
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeIn 2.5s ease-out 0.5s forwards;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(15px);
+      filter: blur(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+  }
+
+  .voice-btn {
+    margin-top: 28px;
+    padding: 12px 22px;
+    border: 1px solid rgba(0, 229, 255, 0.55);
+    border-radius: 999px;
+    background: rgba(0, 229, 255, 0.06);
+    color: #eafcff;
+    font-size: 0.85rem;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.18);
+    transition: 0.25s ease;
+  }
+
+  .voice-btn:hover {
+    background: rgba(0, 229, 255, 0.14);
+    box-shadow: 0 0 28px rgba(0, 229, 255, 0.35);
+  }
+
+  .voice-status {
+    margin-top: 12px;
+    min-height: 20px;
+    color: rgba(0, 229, 255, 0.7);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+  }
+
+  @media (max-width: 480px) {
+    .ring {
+      width: 85vw;
+      height: 85vw;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <div class="grid-bg"></div>
+  <div class="ring"></div>
+
+  <div class="container">
+    <h1>I'm a JARVIS</h1>
+    <div class="subtitle">System Online</div>
+
+    <button class="voice-btn" id="listenBtn">🎙 TALK TO JARVIS</button>
+    <div class="voice-status" id="status">Voice system ready</div>
+  </div>
+
+  <script>
+    const listenBtn = document.getElementById("listenBtn");
+    const status = document.getElementById("status");
+
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      listenBtn.disabled = true;
+      status.textContent = "Voice recognition is not supported in this browser.";
+    } else {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-IN";
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      listenBtn.addEventListener("click", () => {
+        try {
+          recognition.start();
+          listenBtn.textContent = "🎙 LISTENING...";
+          status.textContent = "JARVIS is listening...";
+        } catch (error) {
+          status.textContent = "Please try again.";
+        }
+      });
+
+      recognition.addEventListener("result", (event) => {
+        const text = event.results[0][0].transcript;
+        status.textContent = "You said: " + text;
+      });
+
+      recognition.addEventListener("end", () => {
+        listenBtn.textContent = "🎙 TALK TO JARVIS";
+      });
+
+      recognition.addEventListener("error", (event) => {
+        listenBtn.textContent = "🎙 TALK TO JARVIS";
+        status.textContent =
+          event.error === "not-allowed"
+            ? "Microphone permission was denied."
+            : "Could not hear you. Try again.";
+      });
+    }
+  </script>
+
+</body>
+</html>
